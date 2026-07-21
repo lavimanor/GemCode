@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';">
+  <title>GemCode Terminal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="dark">
+  <div id="app-container">
+    <!-- Visual Sidebar Panel: Collapsible to support transitions to a full UI view -->
+    <div id="sidebar" class="collapsed">
+      <div class="sidebar-header">
+        <h3>GemCode Workspace</h3>
+        <button id="sidebar-close-btn">&times;</button>
+      </div>
+      <div id="sidebar-content">
+        <div class="sidebar-section">
+          <h4>Indexed Files</h4>
+          <ul id="sidebar-files-list"></ul>
+        </div>
+        <div class="sidebar-section">
+          <h4>Active Memory</h4>
+          <div id="sidebar-memory-info"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Console Content -->
+    <div id="main-content">
+      <div id="terminal-container">
+        <div id="output-area">
+          <div class="line system">GemCode Base Shell [Milestone 5 Polish Ready]</div>
+          <div class="line system">Type "/help" for system instructions.</div>
+        </div>
+        <div id="input-line">
+          <span class="prompt">gemcode&gt;</span>
+          <input type="text" id="terminal-input" autofocus autocomplete="off" spellcheck="false" />
+        </div>
+      </div>
+      <div id="status-bar">
+        <span id="status-model">Model: Loading...</span>
+        <span id="status-key">Key: Checking...</span>
+      </div>
+    </div>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

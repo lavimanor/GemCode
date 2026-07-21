@@ -1,0 +1,16 @@
+{
+  "name": "gemcode",
+  "version": "0.1.0",
+  "description": "Lightweight, modular, open-source AI coding agent for the Gemini API",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^31.0.0"
+  },
+  "overrides": {
+    "yauzl": "^3.3.1"
+  }
+}
