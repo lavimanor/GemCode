@@ -4,7 +4,7 @@ const path = require('path');
 class AgentLoopModule {
   constructor(manager) {
     this.manager = manager;
-    this.maxSteps = 6; // Safety cap to prevent runaway API loops
+    this.maxSteps = 6; // Dynamically scales via Effort configurations
   }
 
   init() {
@@ -14,26 +14,22 @@ class AgentLoopModule {
   parseActions(text) {
     const actions = [];
 
-    // 1. Read File XML block
     const readRegex = /<read_file\s+path="([^"]+)"\s*\/?>/g;
     let match;
     while ((match = readRegex.exec(text)) !== null) {
       actions.push({ type: 'read', path: match[1] });
     }
 
-    // 2. Write File XML block
     const writeRegex = /<write_file\s+path="([^"]+)">([\s\S]*?)<\/write_file>/g;
     while ((match = writeRegex.exec(text)) !== null) {
       actions.push({ type: 'write', path: match[1], content: match[2] });
     }
 
-    // 3. Search & Replace Diff block
     const editRegex = /<search_replace\s+path="([^"]+)">([\s\S]*?)<\/search_replace>/g;
     while ((match = editRegex.exec(text)) !== null) {
       actions.push({ type: 'edit', path: match[1], rawBlocks: match[2] });
     }
 
-    // 4. Shell Command block
     const execRegex = /<execute_command\s+command="([^"]+)"\s*\/?>/g;
     while ((match = execRegex.exec(text)) !== null) {
       actions.push({ type: 'exec', command: match[1] });
@@ -59,18 +55,32 @@ class AgentLoopModule {
     const searchStr = searchMatch[1];
     const replaceStr = replaceMatch[1];
 
-    // Normalize formatting for comparison
-    const normSearch = searchStr.replace(/\r\n/g, '\n').trim();
     const normContent = currentContent.replace(/\r\n/g, '\n');
+    const normSearch = searchStr.replace(/\r\n/g, '\n');
+    const normReplace = replaceStr.replace(/\r\n/g, '\n');
 
-    const index = normContent.indexOf(normSearch);
+    // Bug Fix: Exact search index verification first without destructive blind .trim()
+    let index = normContent.indexOf(normSearch);
+
+    // Fallback: If exact indentation lines didn't align due to wrapper spacing, try line-trimmed match
     if (index === -1) {
-      throw new Error(`Could not find search block inside ${filePath}. Verify code block references.`);
+      const trimmedSearch = normSearch.replace(/^\n+/, '').replace(/\n+$/, '');
+      index = normContent.indexOf(trimmedSearch);
+      if (index !== -1) {
+        const updatedContent = normContent.replace(trimmedSearch, normReplace);
+        await fsModule.writeFile(fullPath, updatedContent);
+        return {
+          success: true,
+          diff: `<<<<<<< ORIGINAL\n${trimmedSearch}\n=======\n${replaceStr}\n>>>>>>> UPDATED`
+        };
+      }
     }
 
-    const normReplace = replaceStr.replace(/\r\n/g, '\n');
-    const updatedContent = normContent.replace(normSearch, normReplace);
+    if (index === -1) {
+      throw new Error(`Could not find search block inside ${filePath}. Verify exact content matches.`);
+    }
 
+    const updatedContent = normContent.replace(normSearch, normReplace);
     await fsModule.writeFile(fullPath, updatedContent);
 
     return {
@@ -134,7 +144,6 @@ class AgentLoopModule {
           logger.info(`Running command: ${action.command}`);
           event.sender.send('agent-log', `💻 Shell executing: ${action.command}`);
 
-          // Passes the original IPC 'event' to allow real-time stdin/stdout piping
           const cmdRes = await cmdModule.execute(action.command, event); 
 
           results.push({
@@ -165,11 +174,14 @@ class AgentLoopModule {
     const fsModule = this.manager.getModule('fileSystem');
     const indexer = this.manager.getModule('indexer');
     const logger = this.manager.getModule('logger');
+    const configModule = this.manager.getModule('config');
 
     let currentPrompt = userPrompt;
     let stepCount = 0;
 
-    // 1. Process active workspace memory attributes
+    // Load active limits dynamically matching selection controls
+    const activeStepsLimit = configModule?.config?.maxSteps || this.maxSteps;
+
     const memoryModule = this.manager.getModule('memory');
     let memoryStr = '';
     if (memoryModule && fsModule.getWorkspace()) {
@@ -184,7 +196,6 @@ Workspace Memory Profile:
 `;
     }
 
-    // 2. Process active plugin prompt modifications
     const pluginsModule = this.manager.getModule('plugins');
     if (pluginsModule) {
       currentPrompt = pluginsModule.getPromptModifiers(currentPrompt);
@@ -226,16 +237,16 @@ Instructions to call Tools:
 
 Rules:
 - CRITICAL: When outputting tool tags, DO NOT claim success or summarize the results of those actions in the same turn (e.g. do not say "The file was successfully created" or "Task completed" before the tool has run!). You must wait for the tool execution feedback in the next turn to confirm the actual outcome.
-- When calling a tool, explain what you intend to do (e.g. "I will now create test.js to perform the check..."), output the tool block, and stop writing.
+- When calling a tool, explain what you intend to do, output the tool block, and stop writing.
 - Minimize tokens. Only read files that are strictly relevant to satisfy the user request.
 - Be concise. Speak directly inside terminal context. Do not write lengthy boilerplate files unless requested.
 - You can run multiple tool instructions in a single response turn.
 - If you have completed the task and verified the tool execution feedback, output a clear summary directly without tool tags.
 `;
 
-    while (stepCount < this.maxSteps) {
+    while (stepCount < activeStepsLimit) {
       stepCount++;
-      logger.info(`Running agent loop step: ${stepCount}/${this.maxSteps}`);
+      logger.info(`Running agent loop step: ${stepCount}/${activeStepsLimit}`);
 
       let responseText = '';
 
@@ -243,17 +254,14 @@ Rules:
         const originalSend = event.sender.send.bind(event.sender);
         const geminiRef = this.manager.getModule('gemini');
 
-        if (conversation.getHistory().length === 0 || stepCount === 1) {
-          currentPrompt = `${systemPrompt}\n\nUser request:\n${currentPrompt}`;
-        }
-
+        // Bug Fix: System instruction is passed natively as a configuration parameter instead of user prompt pollution
         geminiRef.generateStream(currentPrompt, null, {
           sender: {
             send: (channel, data) => {
               if (channel === 'gemini-chunk') {
                 responseText += data;
                 originalSend('gemini-chunk', data);
-              } else if (channel === 'gemini-tokens') { // Added to resolve Context display issues
+              } else if (channel === 'gemini-tokens') { 
                 originalSend('gemini-tokens', data);
               } else if (channel === 'gemini-end') {
                 resolve();
@@ -263,7 +271,7 @@ Rules:
               }
             }
           }
-        }).catch((err) => {
+        }, systemPrompt).catch((err) => {
           originalSend('gemini-error', err.message);
           resolve();
         });
@@ -279,7 +287,6 @@ Rules:
       event.sender.send('agent-log', `⚙️ Processing ${actions.length} action(s)...`);
       const actionResults = await this.executeActions(actions, event);
 
-      // Construct systemic tool feedback context array
       let feedback = `Tool Execution results:\n`;
       actionResults.forEach(res => {
         if (res.status === 'success') {
@@ -298,8 +305,8 @@ Rules:
       currentPrompt = feedback;
     }
 
-    if (stepCount >= this.maxSteps) {
-      event.sender.send('agent-log', `⚠️ Reached step safety limits (${this.maxSteps}).`);
+    if (stepCount >= activeStepsLimit) {
+      event.sender.send('agent-log', `⚠️ Reached step safety limits (${activeStepsLimit}).`);
       event.sender.send('agent-finished');
     }
   }

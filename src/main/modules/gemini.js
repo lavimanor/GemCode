@@ -17,7 +17,7 @@ class GeminiModule {
     return configModule?.config?.apiKey || null;
   }
 
-  async generateStream(prompt, modelOverride, event) {
+  async generateStream(prompt, modelOverride, event, systemInstruction = null) {
     const configModule = this.manager.getModule('config');
     const conversationModule = this.manager.getModule('conversation');
     const logger = this.manager.getModule('logger');
@@ -42,6 +42,13 @@ class GeminiModule {
         temperature
       }
     };
+
+    // Modern REST structure to guide model system behaviors natively without history pollution
+    if (systemInstruction) {
+      requestBody.systemInstruction = {
+        parts: [{ text: systemInstruction }]
+      };
+    }
 
     try {
       logger.info(`Starting stream request to ${model}`);
@@ -94,7 +101,6 @@ class GeminiModule {
                 event.sender.send('gemini-chunk', text);
               }
               
-              // Extract usageMetadata returned in the final chunk(s)
               if (data.usageMetadata) {
                 const tokenStats = {
                   prompt: data.usageMetadata.promptTokenCount || 0,
@@ -110,7 +116,6 @@ class GeminiModule {
         }
       }
 
-      // Check remaining buffer
       if (buffer.trim()) {
         const trimmed = buffer.trim();
         if (trimmed.startsWith('data: ')) {
@@ -158,7 +163,6 @@ class GeminiModule {
       }
       const data = await response.json();
       
-      // Map and return standard model attributes to represent them on screen
       return (data.models || []).map(m => ({
         name: m.name.replace('models/', ''),
         displayName: m.displayName,
@@ -184,7 +188,6 @@ class GeminiModule {
       return { hasEnv, hasConfig };
     });
 
-    // Register models list handler
     ipcMain.handle('gemini-list-models', async () => {
       return await this.listModels();
     });

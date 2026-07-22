@@ -3,47 +3,377 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';">
-  <title>GemCode Terminal</title>
+  <title>GemCode</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body data-theme="dark">
+<body data-theme="light" data-active-view="home">
+  <!-- Shared SVG gradient defs -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="gem-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#4285F4" />
+        <stop offset="45%" stop-color="#9168C0" />
+        <stop offset="100%" stop-color="#D96570" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Reusable sparkle markup template rendered inline where needed -->
+
   <div id="app-container">
-    <!-- Visual Sidebar Panel: Collapsible to support transitions to a full UI view -->
-    <div id="sidebar" class="collapsed">
-      <div class="sidebar-header">
-        <h3>GemCode Workspace</h3>
-        <button id="sidebar-close-btn">&times;</button>
-      </div>
-      <div id="sidebar-content">
-        <div class="sidebar-section">
-          <h4>Indexed Files</h4>
-          <ul id="sidebar-files-list"></ul>
+
+    <!-- ========================= SIDEBAR ========================= -->
+    <div id="sidebar">
+      <div class="sidebar-header-wrapper">
+        <div class="view-switch-pill">
+          <button id="tab-home" class="view-switch-btn active">
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 3 3 10.6V21h6v-6h6v6h6V10.6L12 3Z" />
+            </svg>
+            Home
+          </button>
+          <button id="tab-code" class="view-switch-btn">
+            <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 7-5 5 5 5" />
+              <path d="m15 7 5 5-5 5" />
+            </svg>
+            Code
+          </button>
         </div>
+      </div>
+
+      <!-- Primary nav actions -->
+      <div class="sidebar-nav">
+        <button id="new-session-btn" class="nav-row">
+          <span class="nav-glyph filled">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="6" x2="12" y2="18" /><line x1="6" y1="12" x2="18" y2="12" />
+            </svg>
+          </span>
+          <span class="nav-label">New</span>
+        </button>
+
+        <!-- Projects only shows on Home view -->
+        <button id="nav-projects" class="nav-row home-only">
+          <span class="nav-glyph">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h3.6a1.5 1.5 0 0 1 1.06.44l1 1A1.5 1.5 0 0 0 11.7 7.9H19a1.5 1.5 0 0 1 1.5 1.5v8.1A1.6 1.6 0 0 1 18.9 19H5.1A1.6 1.6 0 0 1 3.5 17.4V6.5Z" />
+            </svg>
+          </span>
+          <span class="nav-label">Projects</span>
+        </button>
+      </div>
+
+      <div id="sidebar-scrollable-content">
         <div class="sidebar-section">
-          <h4>Active Memory</h4>
-          <div id="sidebar-memory-info"></div>
+          <div class="section-title-row">
+            <span id="list-section-title">Recents</span>
+            <svg class="icon-btn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="4" x2="7" y2="11" /><line x1="7" y1="15" x2="7" y2="20" />
+              <line x1="17" y1="4" x2="17" y2="9" /><line x1="17" y1="13" x2="17" y2="20" />
+              <circle cx="7" cy="13" r="1.9" fill="currentColor" stroke="none" />
+              <circle cx="17" cy="11" r="1.9" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+
+          <!-- HOME: Recents list -->
+          <ul id="sidebar-recents-list" class="home-only">
+            <li class="recent-item">
+              <svg class="icon-chat" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
+              </svg>
+              Greetings
+            </li>
+            <li class="recent-item">
+              <svg class="icon-chat" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
+              </svg>
+              USD to ILS
+            </li>
+            <li class="recent-item">
+              <svg class="icon-chat" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
+              </svg>
+              Untitled
+            </li>
+            <li class="view-all-item">View all</li>
+          </ul>
+
+          <!-- CODE: Sessions list -->
+          <ul id="sidebar-sessions-list" class="code-only">
+            <li class="session-item active" data-session="hyperweb">
+              <span class="session-mark dot"></span>
+              HyperWeb IDE
+            </li>
+            <li class="session-item" data-session="pythonix">
+              <span class="session-mark"></span>
+              Pythonix IDE
+            </li>
+            <li class="session-item danger-status" data-session="xbox">
+              <svg class="session-mark icon-warning" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              Xbox icons and bugs
+            </li>
+          </ul>
+        </div>
+
+        <!-- Hidden functional data stores (kept for indexer/memory logic) -->
+        <ul id="sidebar-files-list" hidden></ul>
+        <div id="sidebar-memory-info" hidden></div>
+      </div>
+
+      <!-- User Profile Card -->
+      <div class="sidebar-profile-card">
+        <div class="profile-avatar">LM</div>
+        <div class="profile-info-inline">
+          <span class="profile-name">Lavi</span>
+          <span class="profile-dot">•</span>
+          <span class="profile-plan">Free ⌄</span>
         </div>
       </div>
     </div>
 
-    <!-- Main Console Content -->
+    <!-- ========================= MAIN ========================= -->
     <div id="main-content">
-      <div id="terminal-container">
-        <div id="output-area">
-          <div class="line system">GemCode Base Shell [Milestone 5 Polish Ready]</div>
-          <div class="line system">Type "/help" for system instructions.</div>
-        </div>
-        <div id="input-line">
-          <span class="prompt">gemcode&gt;</span>
-          <input type="text" id="terminal-input" autofocus autocomplete="off" spellcheck="false" />
+
+      <!-- VIEW 1: HOME (launcher) -->
+      <div id="view-home" class="view-panel active">
+        <div class="home-layout">
+          <div class="welcome-header">
+            <span class="spark-cluster" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="#4C8DF6" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2c.4 4.6 3.4 7.6 8 8-4.6.4-7.6 3.4-8 8-.4-4.6-3.4-7.6-8-8 4.6-.4 7.6-3.4 8-8Z" />
+              </svg>
+              <svg class="spark-small" width="15" height="15" viewBox="0 0 24 24" fill="#8B6FC9" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2c.4 4.6 3.4 7.6 8 8-4.6.4-7.6 3.4-8 8-.4-4.6-3.4-7.6-8-8 4.6-.4 7.6-3.4 8-8Z" />
+              </svg>
+            </span>
+            <h1 id="home-welcome-message">What's cooking, Lavi?</h1>
+          </div>
+
+          <!-- Simple prompt launcher card -->
+          <div class="home-prompt-card">
+            <textarea id="dashboard-prompt-input" placeholder="How can i help you today?"></textarea>
+            <div class="home-prompt-controls">
+              <button class="ctrl-icon-btn" id="home-add-btn" title="Attach">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+              <div class="home-controls-right">
+                <div class="model-badge-wrapper" id="home-model-wrapper">
+                  <button id="home-model-trigger" class="model-text-trigger">
+                    <span class="model-name" id="home-badge-model">3.5 Flash</span>
+                    <span class="model-effort" id="home-badge-effort">Low</span>
+                    <svg class="pill-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                  </button>
+                  <div id="home-split-popover" class="popover-split-layout hidden"></div>
+                </div>
+                <button class="ctrl-icon-btn" title="Voice">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="2" width="6" height="12" rx="3" />
+                    <path d="M19 10v1a7 7 0 0 1-14 0v-1" />
+                    <line x1="12" y1="18" x2="12" y2="22" />
+                  </svg>
+                </button>
+                <button class="ctrl-icon-btn" title="Live">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                    <line x1="4" y1="10" x2="4" y2="14" /><line x1="8" y1="7" x2="8" y2="17" />
+                    <line x1="12" y1="4" x2="12" y2="20" /><line x1="16" y1="8" x2="16" y2="16" /><line x1="20" y1="10" x2="20" y2="14" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <button id="dashboard-prompt-submit" class="hidden-submit" aria-hidden="true"></button>
+          </div>
         </div>
       </div>
-      <div id="status-bar">
-        <span id="status-model">Model: Loading...</span>
-        <span id="status-key">Key: Checking...</span>
+
+      <!-- VIEW 2: CODE (dashboard + chat) -->
+      <div id="view-code" class="view-panel">
+        <div id="code-scroll">
+          <!-- Empty state: welcome + stats dashboard -->
+          <div id="code-empty-state">
+            <div class="welcome-header code-welcome">
+              <span class="spark-cluster" aria-hidden="true">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="#4C8DF6" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 2c.4 4.6 3.4 7.6 8 8-4.6.4-7.6 3.4-8 8-.4-4.6-3.4-7.6-8-8 4.6-.4 7.6-3.4 8-8Z" />
+                </svg>
+                <svg class="spark-small" width="15" height="15" viewBox="0 0 24 24" fill="#8B6FC9" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 2c.4 4.6 3.4 7.6 8 8-4.6.4-7.6 3.4-8 8-.4-4.6-3.4-7.6-8-8 4.6-.4 7.6-3.4 8-8Z" />
+                </svg>
+              </span>
+              <h1 id="code-welcome-message">What's up next, Lavi?</h1>
+            </div>
+
+            <div class="stats-dashboard-card">
+              <div class="dash-card-header">
+                <div class="dash-tabs-row">
+                  <button class="dash-tab active">Overview</button>
+                  <button class="dash-tab">Models</button>
+                </div>
+                <div class="dash-filters-row">
+                  <button class="dash-filter active">All</button>
+                  <button class="dash-filter">30d</button>
+                  <button class="dash-filter">7d</button>
+                </div>
+              </div>
+
+              <div class="stats-grid-row">
+                <div class="stat-box">
+                  <div class="stat-label">Sessions</div>
+                  <div class="stat-value" id="val-sessions">3</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Messages</div>
+                  <div class="stat-value" id="val-messages">156</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Total tokens</div>
+                  <div class="stat-value" id="val-tokens">1.2M</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Active days</div>
+                  <div class="stat-value" id="val-days">7</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Current streak</div>
+                  <div class="stat-value" id="val-streak">5d</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Longest streak</div>
+                  <div class="stat-value" id="val-l-streak">5d</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Peak hour</div>
+                  <div class="stat-value" id="val-peak">11 AM</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">Favorite model</div>
+                  <div class="stat-value" id="val-fav">3.5 Flash</div>
+                </div>
+              </div>
+
+              <div class="heatmap-wrapper">
+                <div class="heatmap-grid" id="heatmap-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat message output -->
+          <div id="output-area"></div>
+        </div>
+
+        <!-- Bottom input dock -->
+        <div class="code-input-dock">
+          <div class="editor-input-wrapper">
+            <textarea id="terminal-input" placeholder="Describe a task or ask a question" autocomplete="off" spellcheck="false"></textarea>
+            <button id="submit-prompt-btn" class="send-arrow-btn" title="Send">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12h15" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="editor-controls-row">
+            <div class="controls-left">
+              <span class="badge auto-pill">Auto</span>
+              <button class="ctrl-icon-btn" title="Open workspace directory" id="open-workspace-trigger">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+              <button class="ctrl-icon-btn" title="Voice instructions">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="2" width="6" height="12" rx="3" />
+                  <path d="M19 10v1a7 7 0 0 1-14 0v-1" />
+                  <line x1="12" y1="18" x2="12" y2="22" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="controls-right">
+              <div class="model-badge-wrapper">
+                <button id="model-selector-badge" class="model-text-trigger">
+                  <span class="model-name" id="badge-model">3.5 Flash</span>
+                  <span class="model-effort" id="badge-effort">Low</span>
+                </button>
+                <div id="split-popover-container" class="popover-split-layout hidden"></div>
+              </div>
+
+              <div class="token-capacity-ring" title="Context usage limit tracking">
+                <svg width="22" height="22" viewBox="0 0 20 20">
+                  <circle class="ring-track" stroke="var(--border-strong)" stroke-width="2.4" fill="transparent" r="8" cx="10" cy="10"/>
+                  <circle id="token-ring-progress" class="ring-fill" stroke="var(--prompt-color)" stroke-width="2.4" stroke-dasharray="50.27" stroke-dashoffset="50.27" fill="transparent" r="8" cx="10" cy="10" stroke-linecap="round"/>
+                </svg>
+                <span class="token-percentage" id="token-percentage-text">0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="status-bar" hidden>
+          <span id="status-model">Model: Loading...</span>
+          <span id="status-key">Key: Checking...</span>
+        </div>
       </div>
+
     </div>
   </div>
+
+  <!-- Template for the model+effort split popover (cloned into each trigger) -->
+  <template id="model-popover-template">
+    <div class="selector-dropdown-card model-list-card">
+      <div class="dropdown-group model-group">
+        <div class="dropdown-item" data-model="gemini-2.5-flash-lite">
+          <div class="item-primary">3.1 Flash-Lite</div>
+          <div class="item-secondary">Fastest answers</div>
+        </div>
+        <div class="dropdown-item checked" data-model="gemini-2.5-flash">
+          <div class="item-primary">3.5 Flash</div>
+          <div class="item-secondary">All-around help</div>
+          <span class="check-symbol">✓</span>
+        </div>
+        <div class="dropdown-item" data-model="gemini-2.5-pro">
+          <div class="item-primary">3.1 Pro</div>
+          <div class="item-secondary">Advanced math &amp; code</div>
+        </div>
+      </div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-group">
+        <div class="dropdown-item has-arrow trigger-effort-menu">
+          <span>Effort</span> <span class="arrow-indicator">›</span>
+        </div>
+        <div class="dropdown-item has-arrow trigger-more-models">
+          <span>More models</span> <span class="arrow-indicator">›</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="selector-dropdown-card effort-card hidden">
+      <div class="dropdown-item" data-effort="Minimal">
+        <div class="item-primary">Minimal</div>
+        <div class="item-secondary">Text text text</div>
+      </div>
+      <div class="dropdown-item checked" data-effort="Low">
+        <div class="item-primary">Low</div>
+        <div class="item-secondary">Text text text</div>
+        <span class="check-symbol">✓</span>
+      </div>
+      <div class="dropdown-item" data-effort="Medium">
+        <div class="item-primary">Medium</div>
+        <div class="item-secondary">Text text text</div>
+      </div>
+      <div class="dropdown-item" data-effort="High">
+        <div class="item-primary">High</div>
+        <div class="item-secondary">Text text text</div>
+      </div>
+    </div>
+  </template>
+
   <script src="renderer.js"></script>
 </body>
 </html>
