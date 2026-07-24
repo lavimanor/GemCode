@@ -26,6 +26,11 @@ const openWorkspaceTrigger = document.getElementById('open-workspace-trigger');
 const codeEmptyState = document.getElementById('code-empty-state');
 const listSectionTitle = document.getElementById('list-section-title');
 
+// Permission Badge Selector
+const permBadge = document.getElementById('permission-selector-badge');
+const permPopover = document.getElementById('permission-popover-container');
+const permLabelEl = document.getElementById('badge-permission-label');
+
 // All badge text targets kept in sync across both selectors
 const allModelNameEls = document.querySelectorAll('#badge-model, #home-badge-model');
 const allModelEffortEls = document.querySelectorAll('#badge-effort, #home-badge-effort');
@@ -34,7 +39,6 @@ let isGenerating = false;
 let isCommandActive = false;
 let registeredPluginCommands = [];
 
-// Dynamic assistant logging state holders
 let currentAssistantMessageElement = null;
 let currentActionsContainer = null;
 let currentActionsPill = null;
@@ -44,6 +48,39 @@ let commandOutputPreElement = null;
 let activeResponseRaw = '';
 let activeTokens = { prompt: 0, candidates: 0, total: 0 };
 let actionsCount = { edits: 0, commands: 0, reads: 0 };
+
+// 0. Random Greetings Generator
+function setRandomGreetings() {
+  const homeGreetings = [
+    "What's cooking, Lavi?",
+    "What are we building today, Lavi?",
+    "Ready to code, Lavi?",
+    "Let's make something awesome, Lavi!",
+    "How can I help you today, Lavi?",
+    "What's on your mind, Lavi?",
+    "Time to create, Lavi!"
+  ];
+
+  const codeGreetings = [
+    "What's up next, Lavi?",
+    "Back at it, Lavi!",
+    "Let's crush some tasks, Lavi!",
+    "What are we working on, Lavi?",
+    "Ready for the next step, Lavi?",
+    "Let's write some code, Lavi!"
+  ];
+
+  const homeElem = document.getElementById('home-welcome-message');
+  const codeElem = document.getElementById('code-welcome-message');
+
+  if (homeElem) {
+    homeElem.textContent = homeGreetings[Math.floor(Math.random() * homeGreetings.length)];
+  }
+
+  if (codeElem) {
+    codeElem.textContent = codeGreetings[Math.floor(Math.random() * codeGreetings.length)];
+  }
+}
 
 // 1. Navigation View Switchers
 function switchToCodeView() {
@@ -65,14 +102,12 @@ function switchToHomeView() {
   if (listSectionTitle) listSectionTitle.textContent = 'Recents';
 }
 
-// Toggle the Code empty-state (welcome + dashboard) based on chat activity
 function refreshEmptyState() {
   if (!codeEmptyState) return;
   const hasMessages = outputArea && outputArea.children.length > 0;
   codeEmptyState.classList.toggle('hidden', hasMessages);
 }
 
-// Boot into Home view
 document.body.setAttribute('data-active-view', 'home');
 
 tabHome.addEventListener('click', switchToHomeView);
@@ -88,7 +123,7 @@ btnNewSession.addEventListener('click', async () => {
   switchToCodeView();
 });
 
-// Interactive folder selection (+)
+// Interactive folder selection
 openWorkspaceTrigger.addEventListener('click', async (e) => {
   e.stopPropagation();
   appendLine('Opening native workspace folder directory picker...', 'system');
@@ -101,49 +136,183 @@ openWorkspaceTrigger.addEventListener('click', async (e) => {
   }
 });
 
-// 3. Model + Effort selector (shared logic across Home & Code triggers)
+// 3. Permission Presets Management (Replaces /permissions)
+const permissionPresets = {
+  auto: {
+    label: 'Auto',
+    rules: { readFiles: 'allow', editFiles: 'allow', executeCommands: 'allow', deleteFiles: 'allow' }
+  },
+  ask: {
+    label: 'Ask',
+    rules: { readFiles: 'allow', editFiles: 'ask', executeCommands: 'ask', deleteFiles: 'ask' }
+  },
+  strict: {
+    label: 'Strict',
+    rules: { readFiles: 'allow', editFiles: 'deny', executeCommands: 'deny', deleteFiles: 'deny' }
+  }
+};
+
+async function setPermissionPreset(presetKey) {
+  const preset = permissionPresets[presetKey];
+  if (!preset) return;
+
+  for (const [op, val] of Object.entries(preset.rules)) {
+    await window.api.permissions.set(op, val);
+  }
+
+  updatePermissionBadgeUI(presetKey);
+}
+
+function updatePermissionBadgeUI(presetKey) {
+  if (permLabelEl) permLabelEl.textContent = permissionPresets[presetKey]?.label || 'Auto';
+
+  if (permPopover) {
+    permPopover.querySelectorAll('.dropdown-item').forEach(item => {
+      const isMatch = item.getAttribute('data-perm-preset') === presetKey;
+      item.classList.toggle('checked', isMatch);
+      let check = item.querySelector('.check-symbol');
+      if (isMatch) {
+        if (!check) {
+          check = document.createElement('span');
+          check.className = 'check-symbol';
+          check.textContent = '✓';
+          item.appendChild(check);
+        }
+      } else {
+        if (check) check.remove();
+      }
+    });
+  }
+}
+
+async function syncPermissionPresetUI() {
+  try {
+    const rules = await window.api.permissions.get();
+    let detectedPreset = 'ask';
+
+    if (rules.editFiles === 'allow' && rules.executeCommands === 'allow') {
+      detectedPreset = 'auto';
+    } else if (rules.editFiles === 'deny' || rules.executeCommands === 'deny') {
+      detectedPreset = 'strict';
+    } else {
+      detectedPreset = 'ask';
+    }
+
+    updatePermissionBadgeUI(detectedPreset);
+  } catch (err) {
+    console.error('Failed to sync permission settings', err);
+  }
+}
+
+if (permBadge && permPopover) {
+  permBadge.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = permPopover.classList.contains('hidden');
+    closeAllPopovers();
+    if (willOpen) permPopover.classList.remove('hidden');
+  });
+
+  permPopover.addEventListener('click', (e) => e.stopPropagation());
+
+  permPopover.querySelectorAll('.dropdown-item[data-perm-preset]').forEach(item => {
+    item.addEventListener('click', async () => {
+      const presetKey = item.getAttribute('data-perm-preset');
+      await setPermissionPreset(presetKey);
+      permPopover.classList.add('hidden');
+    });
+  });
+}
+
+// 4. Model + Effort selector logic
 const effortMap = { 'Minimal': 3, 'Low': 6, 'Medium': 12, 'High': 25 };
-const popoverInstances = []; // { popover, effortCard }
+const reverseEffortMap = { 3: 'Minimal', 6: 'Low', 12: 'Medium', 25: 'High' };
+
+const modelLabels = {
+  'gemini-3.5-flash-lite': '3.5 Flash Lite',
+  'gemini-3.6-flash': '3.6 Flash',
+  'gemini-3.1-pro-preview': '3.1 Pro',
+  'gemini-3.1-flash-lite': '3.1 Flash Lite',
+  'gemini-3.5-flash': '3.5 Flash',
+  'gemini-2.5-flash-lite': '2.5 Flash Lite',
+  'gemini-2.5-flash': '2.5 Flash',
+  'gemini-2.5-pro': '2.5 Pro'
+};
+
+const popoverInstances = [];
 
 function closeAllPopovers() {
-  popoverInstances.forEach(({ popover, effortCard }) => {
+  popoverInstances.forEach(({ popover, effortCard, moreModelsCard, gen25Card }) => {
     popover.classList.add('hidden');
     if (effortCard) effortCard.classList.add('hidden');
+    if (moreModelsCard) moreModelsCard.classList.add('hidden');
+    if (gen25Card) gen25Card.classList.add('hidden');
   });
+  if (permPopover) permPopover.classList.add('hidden');
 }
 
-// Sync the chosen model label everywhere
 function applyModelSelection(modelId, label) {
-  allModelNameEls.forEach(el => { el.textContent = label; });
+  const displayLabel = label || modelLabels[modelId] || modelId;
+  allModelNameEls.forEach(el => { el.textContent = displayLabel; });
+
   popoverInstances.forEach(({ popover }) => {
-    popover.querySelectorAll('.model-group .dropdown-item').forEach(el => {
-      el.classList.toggle('checked', el.getAttribute('data-model') === modelId);
+    popover.querySelectorAll('.dropdown-item[data-model]').forEach(el => {
+      const isMatch = el.getAttribute('data-model') === modelId;
+      el.classList.toggle('checked', isMatch);
+      let check = el.querySelector('.check-symbol');
+      if (isMatch) {
+        if (!check) {
+          check = document.createElement('span');
+          check.className = 'check-symbol';
+          check.textContent = '✓';
+          el.appendChild(check);
+        }
+      } else {
+        if (check) check.remove();
+      }
     });
   });
 }
 
-// Sync the chosen effort label everywhere
 function applyEffortSelection(effort) {
   allModelEffortEls.forEach(el => { el.textContent = effort; });
+
   popoverInstances.forEach(({ effortCard }) => {
     if (!effortCard) return;
-    effortCard.querySelectorAll('.dropdown-item').forEach(el => {
-      el.classList.toggle('checked', el.getAttribute('data-effort') === effort);
+    effortCard.querySelectorAll('.dropdown-item[data-effort]').forEach(el => {
+      const isMatch = el.getAttribute('data-effort') === effort;
+      el.classList.toggle('checked', isMatch);
+      let check = el.querySelector('.check-symbol');
+      if (isMatch) {
+        if (!check) {
+          check = document.createElement('span');
+          check.className = 'check-symbol';
+          check.textContent = '✓';
+          el.appendChild(check);
+        }
+      } else {
+        if (check) check.remove();
+      }
     });
   });
 }
 
-// Build a selector by cloning the shared template into a container
 function initModelSelector(triggerEl, containerEl) {
-  if (!triggerEl || !containerEl) return;
+  if (!triggerEl || !containerEl || !popoverTemplate) return;
 
   const frag = popoverTemplate.content.cloneNode(true);
   containerEl.appendChild(frag);
 
+  const modelListCard = containerEl.querySelector('.model-list-card');
   const effortCard = containerEl.querySelector('.effort-card');
-  popoverInstances.push({ popover: containerEl, effortCard });
+  const moreModelsCard = containerEl.querySelector('.more-models-card');
+  const gen25Card = containerEl.querySelector('.gen25-card');
 
-  // Prevent outside-click handler from closing when interacting inside
+  const effortTrigger = containerEl.querySelector('.trigger-effort-menu');
+  const moreModelsTrigger = containerEl.querySelector('.trigger-more-models');
+  const gen25Trigger = containerEl.querySelector('.trigger-gen25-menu');
+
+  popoverInstances.push({ popover: containerEl, effortCard, moreModelsCard, gen25Card });
+
   containerEl.addEventListener('click', (e) => e.stopPropagation());
 
   triggerEl.addEventListener('click', (e) => {
@@ -153,15 +322,94 @@ function initModelSelector(triggerEl, containerEl) {
     if (willOpen) containerEl.classList.remove('hidden');
   });
 
-  // Effort submenu reveal
-  const effortTrigger = containerEl.querySelector('.trigger-effort-menu');
-  if (effortTrigger && effortCard) {
-    effortTrigger.addEventListener('mouseenter', () => effortCard.classList.remove('hidden'));
-    effortTrigger.addEventListener('click', () => effortCard.classList.toggle('hidden'));
+  // Unified Submenu Hover Manager
+  let masterHideTimeout = null;
+
+  const cancelMasterHide = () => {
+    if (masterHideTimeout) {
+      clearTimeout(masterHideTimeout);
+      masterHideTimeout = null;
+    }
+  };
+
+  const scheduleMasterHide = () => {
+    cancelMasterHide();
+    masterHideTimeout = setTimeout(() => {
+      if (effortCard) effortCard.classList.add('hidden');
+      if (moreModelsCard) moreModelsCard.classList.add('hidden');
+      if (gen25Card) gen25Card.classList.add('hidden');
+    }, 200);
+  };
+
+  if (modelListCard) {
+    modelListCard.addEventListener('mouseenter', cancelMasterHide);
+    modelListCard.addEventListener('mouseleave', scheduleMasterHide);
   }
 
-  // Model choices
-  containerEl.querySelectorAll('.model-group .dropdown-item').forEach(item => {
+  if (effortTrigger && effortCard) {
+    effortTrigger.addEventListener('mouseenter', () => {
+      cancelMasterHide();
+      if (moreModelsCard) moreModelsCard.classList.add('hidden');
+      if (gen25Card) gen25Card.classList.add('hidden');
+      effortCard.classList.remove('hidden');
+    });
+  }
+
+  if (moreModelsTrigger && moreModelsCard) {
+    moreModelsTrigger.addEventListener('mouseenter', () => {
+      cancelMasterHide();
+      if (effortCard) effortCard.classList.add('hidden');
+      if (gen25Card) gen25Card.classList.add('hidden');
+      moreModelsCard.classList.remove('hidden');
+    });
+  }
+
+  const mainOtherItems = containerEl.querySelectorAll('.model-list-card .dropdown-item:not(.trigger-effort-menu):not(.trigger-more-models)');
+  mainOtherItems.forEach(item => {
+    item.addEventListener('mouseenter', () => {
+      cancelMasterHide();
+      if (effortCard) effortCard.classList.add('hidden');
+      if (moreModelsCard) moreModelsCard.classList.add('hidden');
+      if (gen25Card) gen25Card.classList.add('hidden');
+    });
+  });
+
+  if (effortCard) {
+    effortCard.addEventListener('mouseenter', cancelMasterHide);
+    effortCard.addEventListener('mouseleave', scheduleMasterHide);
+  }
+
+  if (moreModelsCard) {
+    moreModelsCard.addEventListener('mouseenter', cancelMasterHide);
+    moreModelsCard.addEventListener('mouseleave', scheduleMasterHide);
+  }
+
+  if (gen25Trigger && gen25Card) {
+    gen25Trigger.addEventListener('mouseenter', () => {
+      cancelMasterHide();
+      if (moreModelsCard) moreModelsCard.classList.remove('hidden');
+      gen25Card.classList.remove('hidden');
+    });
+  }
+
+  const moreModelsOtherItems = containerEl.querySelectorAll('.more-models-card .dropdown-item:not(.trigger-gen25-menu)');
+  moreModelsOtherItems.forEach(item => {
+    item.addEventListener('mouseenter', () => {
+      cancelMasterHide();
+      if (gen25Card) gen25Card.classList.add('hidden');
+    });
+  });
+
+  if (gen25Card) {
+    gen25Card.addEventListener('mouseenter', () => {
+      cancelMasterHide();
+      if (moreModelsCard) moreModelsCard.classList.remove('hidden');
+      gen25Card.classList.remove('hidden');
+    });
+    gen25Card.addEventListener('mouseleave', scheduleMasterHide);
+  }
+
+  containerEl.querySelectorAll('.dropdown-item[data-model]').forEach(item => {
     item.addEventListener('click', async () => {
       const modelId = item.getAttribute('data-model');
       const label = item.querySelector('.item-primary').textContent;
@@ -172,8 +420,7 @@ function initModelSelector(triggerEl, containerEl) {
     });
   });
 
-  // Effort choices
-  containerEl.querySelectorAll('.effort-card .dropdown-item').forEach(item => {
+  containerEl.querySelectorAll('.effort-card .dropdown-item[data-effort]').forEach(item => {
     item.addEventListener('click', async () => {
       const effort = item.getAttribute('data-effort');
       applyEffortSelection(effort);
@@ -186,17 +433,23 @@ function initModelSelector(triggerEl, containerEl) {
 initModelSelector(modelSelectorBadge, splitPopoverContainer);
 initModelSelector(homeModelTrigger, homeSplitPopover);
 
-// Closes dropdown menus when clicking outside
 document.addEventListener('click', closeAllPopovers);
 
-// Interactive click handling for sessions items in the list
-document.querySelectorAll('#sidebar-sessions-list .session-item').forEach(item => {
-  item.addEventListener('click', () => {
-    document.querySelectorAll('#sidebar-sessions-list .session-item').forEach(el => el.classList.remove('active'));
-    item.classList.add('active');
-    switchToCodeView();
-  });
-});
+async function initActiveSettings() {
+  try {
+    const config = await window.api.config.get();
+    const model = config.model || 'gemini-3.6-flash';
+    applyModelSelection(model, modelLabels[model]);
+
+    const steps = config.maxSteps || 6;
+    const effort = reverseEffortMap[steps] || 'Low';
+    applyEffortSelection(effort);
+
+    await syncPermissionPresetUI();
+  } catch (err) {
+    console.error('Failed to sync active settings', err);
+  }
+}
 
 async function applyInitialTheme() {
   try {
@@ -206,14 +459,12 @@ async function applyInitialTheme() {
     console.error('Failed to load initial configuration theme', err);
   }
 }
-applyInitialTheme();
 
 async function reloadPlugins() {
   try {
     registeredPluginCommands = await window.api.plugins.load();
   } catch (_) {}
 }
-reloadPlugins();
 
 async function updateStatusBar() {
   try {
@@ -226,10 +477,9 @@ async function updateStatusBar() {
       wsText = parts[parts.length - 1] || workspace;
     }
 
-    const model = config.model || 'gemini-2.5-flash';
+    const model = config.model || 'gemini-3.6-flash';
     statusModel.textContent = `Model: ${model} | Workspace: ${wsText}`;
 
-    // Token Progress Circle Calculations
     const limit = model.toLowerCase().includes('pro') ? 2097152 : 1048576;
     const progressPercent = Math.min(((activeTokens.total / limit) * 100), 100);
     
@@ -250,7 +500,6 @@ async function updateStatusBar() {
   }
 }
 
-// 4. Sidebar Files and Memory Content Updates
 async function updateSidebarContent() {
   const filesList = document.getElementById('sidebar-files-list');
   const memoryInfo = document.getElementById('sidebar-memory-info');
@@ -286,12 +535,10 @@ async function updateSidebarContent() {
   }
 }
 
-// 5. Activity Heatmap Generator
 function generateActivityHeatmap() {
   const grid = document.getElementById('heatmap-grid');
   if (!grid) return;
   grid.innerHTML = '';
-  // 7 rows x 19 columns of activity cells
   for (let c = 0; c < 19; c++) {
     for (let r = 0; r < 7; r++) {
       const dot = document.createElement('div');
@@ -311,11 +558,15 @@ function generateActivityHeatmap() {
 }
 
 // Initial Boot calls
+setRandomGreetings();
+initActiveSettings();
+applyInitialTheme();
+reloadPlugins();
 updateStatusBar();
 updateSidebarContent();
 generateActivityHeatmap();
 
-// 6. Streaming Command Log Hooks
+// Streaming Command Log Hooks
 window.api.command.onStart((cmd) => {
   isCommandActive = true;
   terminalInput.disabled = true;
@@ -351,7 +602,6 @@ window.api.command.onEnd((code) => {
   }
 });
 
-// Interactive Permission alerts
 window.api.onPermissionRequest(({ requestId, operation, detail }) => {
   const permBox = document.createElement('div');
   permBox.className = 'permission-box';
@@ -391,7 +641,6 @@ window.api.onPermissionRequest(({ requestId, operation, detail }) => {
   });
 });
 
-// 7. Core Chat UI State Builders
 function appendUserMessage(text) {
   const msg = document.createElement('div');
   msg.className = 'message user';
@@ -412,7 +661,6 @@ function createAssistantMessage() {
 
   const header = document.createElement('div');
   header.className = 'assistant-header';
-  // Precise vector path rendering representing Google Gemini sparkles instead of raw emojis
   header.innerHTML = `
     <svg class="sparkle-icon" width="14" height="14" viewBox="0 0 24 24" fill="url(#gem-grad)" xmlns="http://www.w3.org/2000/svg">
       <path d="M12 1.5c.4 4.9 3.6 8.1 8.5 8.5-4.9.4-8.1 3.6-8.5 8.5-.4-4.9-3.6-8.1-8.5-8.5 4.9-.4 8.1-3.6 8.5-8.5Z" />
@@ -444,7 +692,6 @@ function createAssistantMessage() {
   activeResponseRaw = '';
 }
 
-// Updates inline Action Pill matching Image 1 styling
 function updateActionsWidget(detailText, type) {
   if (!currentActionsContainer) return;
 
@@ -489,7 +736,6 @@ function updateActionsWidget(detailText, type) {
   scrollToBottom(false);
 }
 
-// Register live logging pipelines
 window.api.agent.onLog((message) => {
   let type = '';
   let detail = message;
@@ -580,7 +826,6 @@ window.api.agent.onFinished(async () => {
   await updateStatusBar();
 });
 
-// Stream chunk text processor
 window.api.gemini.onChunk((text) => {
   if (currentAssistantMessageElement) {
     const dot = currentAssistantMessageElement.querySelector('.streaming-dot');
@@ -626,7 +871,6 @@ function scrollToBottom(force = false) {
   }
 }
 
-// 8. Markdown Parsing and String Cleaning
 function stripToolBlocks(text) {
   let cleaned = text;
   const tags = ['write_file', 'read_file', 'search_replace', 'execute_command'];
@@ -671,7 +915,6 @@ function parseMarkdown(text) {
   return escaped;
 }
 
-// 9. Form Submission Inputs Handlers
 terminalInput.addEventListener('keydown', async (e) => {
   if (e.key === 'PageUp') {
     e.preventDefault();
@@ -716,7 +959,6 @@ async function submitMessage() {
   scrollToBottom(true);
 }
 
-// Dashboard Prompts redirector
 dashboardPromptSubmit.addEventListener('click', redirectDashboardPrompt);
 dashboardPromptInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) {
@@ -880,6 +1122,7 @@ async function handleCommand(input) {
         if (['allow', 'deny', 'ask'].includes(choice)) {
           await window.api.permissions.set(operation, choice);
           appendLine(`Rule update: ${operation} is now set to '${choice}'`, 'info');
+          await syncPermissionPresetUI();
         } else {
           appendLine('Error: Invalid rule setting. Choose allow, deny, or ask.', 'error');
         }

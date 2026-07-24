@@ -28,7 +28,7 @@ class GeminiModule {
       return;
     }
 
-    const model = modelOverride || configModule?.config?.model || 'gemini-1.5-flash';
+    const model = modelOverride || configModule?.config?.model || 'gemini-3.6-flash';
     const temperature = configModule?.config?.temperature ?? 0.2;
 
     conversationModule.addMessage('user', prompt);
@@ -43,7 +43,6 @@ class GeminiModule {
       }
     };
 
-    // Modern REST structure to guide model system behaviors natively without history pollution
     if (systemInstruction) {
       requestBody.systemInstruction = {
         parts: [{ text: systemInstruction }]
@@ -70,7 +69,7 @@ class GeminiModule {
         
         logger.error(errMsg);
         event.sender.send('gemini-error', errMsg);
-        conversationModule.history.pop(); // Remove the failed message
+        conversationModule.history.pop();
         return;
       }
 
@@ -85,7 +84,7 @@ class GeminiModule {
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
-        buffer = lines.pop(); // Save incomplete line in the buffer
+        buffer = lines.pop();
 
         for (const line of lines) {
           const trimmed = line.trim();

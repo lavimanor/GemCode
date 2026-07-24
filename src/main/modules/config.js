@@ -31,7 +31,7 @@ class ConfigModule {
 
   getDefaultConfig() {
     return {
-      model: 'gemini-2.5-flash', // Updated to modern GA model
+      model: 'gemini-3.5-flash',
       temperature: 0.2,
       theme: 'dark',
       permissions: {
