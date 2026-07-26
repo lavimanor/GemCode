@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('api', {
   checkKeyStatus: () => ipcRenderer.invoke('check-key-status'),
   gemini: {
     query: (prompt, model) => ipcRenderer.send('gemini-query', { prompt, model }),
-    listModels: () => ipcRenderer.invoke('gemini-list-models'), // Added for model discovery
+    listModels: () => ipcRenderer.invoke('gemini-list-models'),
     onChunk: (callback) => {
       ipcRenderer.removeAllListeners('gemini-chunk');
       ipcRenderer.on('gemini-chunk', (event, text) => callback(text));
@@ -24,17 +24,18 @@ contextBridge.exposeInMainWorld('api', {
     onTokens: (callback) => {
       ipcRenderer.removeAllListeners('gemini-tokens');
       ipcRenderer.on('gemini-tokens', (event, tokens) => callback(tokens));
-    },
-    removeAllListeners: () => {
-      ipcRenderer.removeAllListeners('gemini-chunk');
-      ipcRenderer.removeAllListeners('gemini-end');
-      ipcRenderer.removeAllListeners('gemini-error');
-      ipcRenderer.removeAllListeners('gemini-tokens');
     }
   },
   conversation: {
     getCount: () => ipcRenderer.invoke('conversation-get-count'),
     clear: () => ipcRenderer.invoke('conversation-clear'),
+  },
+  sessions: {
+    list: (type) => ipcRenderer.invoke('sessions-list', type),
+    get: (id) => ipcRenderer.invoke('sessions-get', id),
+    save: (session) => ipcRenderer.invoke('sessions-save', session),
+    delete: (id) => ipcRenderer.invoke('sessions-delete', id),
+    generateTitle: (prompt, response) => ipcRenderer.invoke('sessions-generate-title', { prompt, response }),
   },
   workspace: {
     open: () => ipcRenderer.invoke('workspace-open'),

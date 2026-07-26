@@ -33,7 +33,8 @@ class ModuleManager {
       'agentLoop',
       'git',
       'memory',
-      'plugins'
+      'plugins',
+      'sessions' // Added Sessions Persistence Module
     ];
 
     for (const modName of coreModules) {

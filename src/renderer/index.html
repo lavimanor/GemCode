@@ -25,7 +25,7 @@
       <div class="sidebar-header-wrapper">
         <div class="view-switch-pill">
           <button id="tab-home" class="view-switch-btn active">
-            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 3 3 10.6V21h6v-6h6v6h6V10.6L12 3Z" />
             </svg>
             Home
@@ -40,7 +40,6 @@
         </div>
       </div>
 
-      <!-- Primary nav actions -->
       <div class="sidebar-nav">
         <button id="new-session-btn" class="nav-row">
           <span class="nav-glyph filled">
@@ -53,7 +52,7 @@
 
         <button id="nav-projects" class="nav-row home-only">
           <span class="nav-glyph">
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
               <path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h3.6a1.5 1.5 0 0 1 1.06.44l1 1A1.5 1.5 0 0 0 11.7 7.9H19a1.5 1.5 0 0 1 1.5 1.5v8.1A1.6 1.6 0 0 1 18.9 19H5.1A1.6 1.6 0 0 1 3.5 17.4V6.5Z" />
             </svg>
           </span>
@@ -65,7 +64,7 @@
         <div class="sidebar-section">
           <div class="section-title-row">
             <span id="list-section-title">Recents</span>
-            <svg class="icon-btn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="icon-btn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
               <line x1="7" y1="4" x2="7" y2="11" /><line x1="7" y1="15" x2="7" y2="20" />
               <line x1="17" y1="4" x2="17" y2="9" /><line x1="17" y1="13" x2="17" y2="20" />
               <circle cx="7" cy="13" r="1.9" fill="currentColor" stroke="none" />
@@ -86,7 +85,6 @@
         <div id="sidebar-memory-info" hidden></div>
       </div>
 
-      <!-- User Profile Card -->
       <div class="sidebar-profile-card">
         <div class="profile-avatar">LM</div>
         <div class="profile-info-inline">
@@ -100,26 +98,29 @@
     <!-- ========================= MAIN ========================= -->
     <div id="main-content">
 
-      <!-- VIEW 1: HOME (launcher) -->
+      <!-- VIEW 1: HOME (Simple Direct Chat View) -->
       <div id="view-home" class="view-panel active">
         <div class="home-layout">
           <div class="welcome-header">
             <span class="spark-cluster" aria-hidden="true">
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="#4C8DF6" xmlns="http://www.w3.org/2000/svg">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="#4C8DF6">
                 <path d="M12 2c.4 4.6 3.4 7.6 8 8-4.6.4-7.6 3.4-8 8-.4-4.6-3.4-7.6-8-8 4.6-.4 7.6-3.4 8-8Z" />
               </svg>
-              <svg class="spark-small" width="15" height="15" viewBox="0 0 24 24" fill="#8B6FC9" xmlns="http://www.w3.org/2000/svg">
+              <svg class="spark-small" width="15" height="15" viewBox="0 0 24 24" fill="#8B6FC9">
                 <path d="M12 2c.4 4.6 3.4 7.6 8 8-4.6.4-7.6 3.4-8 8-.4-4.6-3.4-7.6-8-8 4.6-.4 7.6-3.4 8-8Z" />
               </svg>
             </span>
             <h1 id="home-welcome-message">What's cooking, Lavi?</h1>
           </div>
 
+          <!-- Dedicated Chat History Container for Home Direct Chat -->
+          <div id="home-output-area" class="home-chat-stream"></div>
+
           <div class="home-prompt-card">
-            <textarea id="dashboard-prompt-input" placeholder="How can i help you today?"></textarea>
+            <textarea id="dashboard-prompt-input" placeholder="Ask Gemini anything..."></textarea>
             <div class="home-prompt-controls">
               <button class="ctrl-icon-btn" id="home-add-btn" title="Attach">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                   <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
               </button>
@@ -128,40 +129,32 @@
                   <button id="home-model-trigger" class="model-text-trigger">
                     <span class="model-name" id="home-badge-model">3.6 Flash</span>
                     <span class="model-effort" id="home-badge-effort">Low</span>
-                    <svg class="pill-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                    <svg class="pill-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6" /></svg>
                   </button>
                   <div id="home-split-popover" class="popover-split-layout hidden"></div>
                 </div>
-                <button class="ctrl-icon-btn" title="Voice">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="9" y="2" width="6" height="12" rx="3" />
-                    <path d="M19 10v1a7 7 0 0 1-14 0v-1" />
-                    <line x1="12" y1="18" x2="12" y2="22" />
-                  </svg>
-                </button>
-                <button class="ctrl-icon-btn" title="Live">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-                    <line x1="4" y1="10" x2="4" y2="14" /><line x1="8" y1="7" x2="8" y2="17" />
-                    <line x1="12" y1="4" x2="12" y2="20" /><line x1="16" y1="8" x2="16" y2="16" /><line x1="20" y1="10" x2="20" y2="14" />
+                <button id="home-submit-btn" class="send-arrow-btn" title="Send message">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M4 12h15" />
+                    <path d="m13 6 6 6-6 6" />
                   </svg>
                 </button>
               </div>
             </div>
-            <button id="dashboard-prompt-submit" class="hidden-submit" aria-hidden="true"></button>
           </div>
         </div>
       </div>
 
-      <!-- VIEW 2: CODE (dashboard + chat) -->
+      <!-- VIEW 2: CODE (Autonomous Agent Workspace Dashboard & Agent Chat) -->
       <div id="view-code" class="view-panel">
         <div id="code-scroll">
           <div id="code-empty-state">
             <div class="welcome-header code-welcome">
               <span class="spark-cluster" aria-hidden="true">
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="#4C8DF6" xmlns="http://www.w3.org/2000/svg">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="#4C8DF6">
                   <path d="M12 2c.4 4.6 3.4 7.6 8 8-4.6.4-7.6 3.4-8 8-.4-4.6-3.4-7.6-8-8 4.6-.4 7.6-3.4 8-8Z" />
                 </svg>
-                <svg class="spark-small" width="15" height="15" viewBox="0 0 24 24" fill="#8B6FC9" xmlns="http://www.w3.org/2000/svg">
+                <svg class="spark-small" width="15" height="15" viewBox="0 0 24 24" fill="#8B6FC9">
                   <path d="M12 2c.4 4.6 3.4 7.6 8 8-4.6.4-7.6 3.4-8 8-.4-4.6-3.4-7.6-8-8 4.6-.4 7.6-3.4 8-8Z" />
                 </svg>
               </span>
@@ -225,12 +218,11 @@
           <div id="output-area"></div>
         </div>
 
-        <!-- Bottom input dock -->
         <div class="code-input-dock">
           <div class="editor-input-wrapper">
-            <textarea id="terminal-input" placeholder="Describe a task or ask a question" autocomplete="off" spellcheck="false"></textarea>
+            <textarea id="terminal-input" placeholder="Describe a coding task or ask a question" autocomplete="off" spellcheck="false"></textarea>
             <button id="submit-prompt-btn" class="send-arrow-btn" title="Send">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M4 12h15" />
                 <path d="m13 6 6 6-6 6" />
               </svg>
@@ -263,15 +255,8 @@
               </div>
 
               <button class="ctrl-icon-btn" title="Open workspace directory" id="open-workspace-trigger">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                   <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-              </button>
-              <button class="ctrl-icon-btn" title="Voice instructions">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="9" y="2" width="6" height="12" rx="3" />
-                  <path d="M19 10v1a7 7 0 0 1-14 0v-1" />
-                  <line x1="12" y1="18" x2="12" y2="22" />
                 </svg>
               </button>
             </div>
@@ -305,21 +290,16 @@
     </div>
   </div>
 
-  <!-- Template for model selection popovers & submenus -->
+  <!-- Model Selector Popover Template -->
   <template id="model-popover-template">
-    <!-- Main Card -->
     <div class="selector-dropdown-card model-list-card">
       <div class="dropdown-group model-group">
         <div class="dropdown-item" data-model="gemini-3.5-flash-lite">
-          <div class="item-title-row">
-            <span class="item-primary">3.5 Flash Lite</span>
-          </div>
+          <div class="item-title-row"><span class="item-primary">3.5 Flash Lite</span></div>
           <div class="item-secondary">Fastest &amp; lightweight</div>
         </div>
         <div class="dropdown-item" data-model="gemini-3.6-flash">
-          <div class="item-title-row">
-            <span class="item-primary">3.6 Flash</span>
-          </div>
+          <div class="item-title-row"><span class="item-primary">3.6 Flash</span></div>
           <div class="item-secondary">All-around help &amp; coding</div>
         </div>
         <div class="dropdown-item" data-model="gemini-3.1-pro-preview">
@@ -341,7 +321,6 @@
       </div>
     </div>
 
-    <!-- Effort Submenu -->
     <div class="selector-dropdown-card effort-card hidden">
       <div class="dropdown-item" data-effort="Minimal">
         <div class="item-primary">Minimal</div>
@@ -361,19 +340,14 @@
       </div>
     </div>
 
-    <!-- More Models Submenu -->
     <div class="selector-dropdown-card more-models-card hidden">
       <div class="dropdown-group">
         <div class="dropdown-item" data-model="gemini-3.1-flash-lite">
-          <div class="item-title-row">
-            <span class="item-primary">3.1 Flash Lite</span>
-          </div>
+          <div class="item-title-row"><span class="item-primary">3.1 Flash Lite</span></div>
           <div class="item-secondary">High-speed subagents</div>
         </div>
         <div class="dropdown-item" data-model="gemini-3.5-flash">
-          <div class="item-title-row">
-            <span class="item-primary">3.5 Flash</span>
-          </div>
+          <div class="item-title-row"><span class="item-primary">3.5 Flash</span></div>
           <div class="item-secondary">General workhorse</div>
         </div>
       </div>
@@ -385,34 +359,25 @@
       </div>
     </div>
 
-    <!-- 2.5 Gen Submenu -->
     <div class="selector-dropdown-card gen25-card hidden">
       <div class="dropdown-group">
         <div class="dropdown-item" data-model="gemini-2.5-flash-lite">
-          <div class="item-title-row">
-            <span class="item-primary">2.5 Flash Lite</span>
-            <span class="model-tag tag-paid">Paid</span>
-          </div>
+          <div class="item-title-row"><span class="item-primary">2.5 Flash Lite</span><span class="model-tag tag-paid">Paid</span></div>
           <div class="item-secondary">Legacy lightweight</div>
         </div>
         <div class="dropdown-item" data-model="gemini-2.5-flash">
-          <div class="item-title-row">
-            <span class="item-primary">2.5 Flash</span>
-            <span class="model-tag tag-paid">Paid</span>
-          </div>
+          <div class="item-title-row"><span class="item-primary">2.5 Flash</span><span class="model-tag tag-paid">Paid</span></div>
           <div class="item-secondary">Legacy balanced</div>
         </div>
         <div class="dropdown-item" data-model="gemini-2.5-pro">
-          <div class="item-title-row">
-            <span class="item-primary">2.5 Pro</span>
-            <span class="model-tag tag-paid">Paid</span>
-          </div>
+          <div class="item-title-row"><span class="item-primary">2.5 Pro</span><span class="model-tag tag-paid">Paid</span></div>
           <div class="item-secondary">Legacy reasoning</div>
         </div>
       </div>
     </div>
   </template>
 
-  <script src="renderer.js"></script>
+  <!-- ES Module entry point -->
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

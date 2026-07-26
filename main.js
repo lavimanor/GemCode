@@ -9,6 +9,7 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 900,
     height: 600,
+    icon: path.join(__dirname, 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -31,6 +32,10 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (typeof app.setIcon === 'function') {
+    app.setIcon(path.join(__dirname, 'icon.png'));
+  }
+
   moduleManager = new ModuleManager();
   moduleManager.initialize();
 
